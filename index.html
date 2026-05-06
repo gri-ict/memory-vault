@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memory Vault — OCR GCSE Computer Science J277</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Courier New', monospace; background: #0a0a0f; color: #e0e0f0; min-height: 100vh; }
+
+  #screen-hub, #screen-room, #screen-puzzle { padding: 20px; }
+
+  .game-title {
+    text-align: center; font-size: 11px; letter-spacing: 4px;
+    color: #5a5a8a; text-transform: uppercase; margin-bottom: 4px; padding-top: 10px;
+  }
+  .game-heading {
+    text-align: center; font-size: 26px; font-weight: bold;
+    color: #c0b8ff; letter-spacing: 2px; margin-bottom: 4px;
+  }
+  .game-sub {
+    text-align: center; font-size: 11px; color: #5a5a7a;
+    letter-spacing: 2px; margin-bottom: 20px;
+  }
+
+  .progress-bar-wrap {
+    background: #1a1a2e; border-radius: 20px; height: 8px;
+    margin: 0 auto 6px; max-width: 400px; overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%; background: linear-gradient(90deg, #7c6fff, #b06fff);
+    border-radius: 20px; transition: width 0.4s ease;
+  }
+  .progress-label {
+    text-align: center; font-size: 11px; color: #5a5a8a;
+    margin-bottom: 20px; letter-spacing: 1px;
+  }
+
+  .rooms-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px; max-width: 860px; margin: 0 auto;
+  }
+
+  .room-card {
+    background: #12121e; border: 1px solid #2a2a4a; border-radius: 10px;
+    padding: 16px; cursor: pointer; transition: border-color 0.2s, transform 0.15s;
+    position: relative; overflow: hidden;
+  }
+  .room-card:hover { border-color: #7c6fff; transform: translateY(-2px); }
+  .room-card.complete { border-color: #2a5a2a; background: #0f1f0f; }
+
+  .room-icon { font-size: 28px; margin-bottom: 8px; }
+  .room-title { font-size: 13px; font-weight: bold; color: #c0b8ff; letter-spacing: 1px; margin-bottom: 3px; }
+  .room-paper { font-size: 10px; color: #5a5a8a; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+  .room-desc { font-size: 11px; color: #8080a0; line-height: 1.5; margin-bottom: 10px; }
+
+  .memory-pips { display: flex; gap: 4px; flex-wrap: wrap; }
+  .pip {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: #2a2a4a; border: 1px solid #3a3a6a; transition: background 0.3s;
+  }
+  .pip.collected { background: #7c6fff; border-color: #9c8fff; }
+  .pip.collected.p2 { background: #2a8a5a; border-color: #3aaa6a; }
+
+  .room-badge {
+    position: absolute; top: 10px; right: 10px;
+    font-size: 9px; letter-spacing: 1px; padding: 2px 7px; border-radius: 10px;
+  }
+  .badge-complete { background: #1a3a1a; color: #4aaa4a; }
+  .badge-progress { background: #1a1a3a; color: #7c6fff; }
+
+  .back-btn {
+    background: none; border: 1px solid #3a3a5a; color: #8080a0;
+    padding: 7px 16px; border-radius: 6px; cursor: pointer;
+    font-family: 'Courier New', monospace; font-size: 11px;
+    letter-spacing: 1px; margin-bottom: 16px; transition: border-color 0.2s, color 0.2s;
+  }
+  .back-btn:hover { border-color: #7c6fff; color: #c0b8ff; }
+
+  .room-header { margin-bottom: 16px; }
+  .room-header-title { font-size: 20px; font-weight: bold; color: #c0b8ff; letter-spacing: 1px; }
+  .room-header-sub { font-size: 11px; color: #5a5a8a; letter-spacing: 2px; margin-top: 2px; }
+
+  .puzzles-list { display: flex; flex-direction: column; gap: 10px; max-width: 720px; }
+
+  .puzzle-item {
+    background: #12121e; border: 1px solid #2a2a4a; border-radius: 8px;
+    padding: 14px 16px; cursor: pointer; transition: border-color 0.2s;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .puzzle-item:hover:not(.done) { border-color: #7c6fff; }
+  .puzzle-item.done { border-color: #2a5a2a; background: #0d1a0d; cursor: default; }
+
+  .puzzle-num { font-size: 11px; color: #5a5a8a; min-width: 24px; text-align: center; }
+  .puzzle-info { flex: 1; }
+  .puzzle-name { font-size: 13px; color: #c0b8ff; margin-bottom: 2px; }
+  .puzzle-topic { font-size: 11px; color: #5a5a8a; }
+  .puzzle-status { font-size: 18px; }
+
+  .memory-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: #1a1a3a; border: 1px solid #3a3a6a;
+    border-radius: 20px; padding: 4px 12px;
+    font-size: 11px; color: #8080a0; margin-top: 8px;
+  }
+  .memory-badge.earned { background: #1a0e3a; border-color: #7c6fff; color: #c0b8ff; }
+
+  .puzzle-screen { max-width: 680px; margin: 0 auto; }
+  .puzzle-title { font-size: 18px; color: #c0b8ff; margin-bottom: 4px; font-weight: bold; }
+  .puzzle-subtitle { font-size: 11px; color: #5a5a8a; letter-spacing: 2px; margin-bottom: 14px; }
+
+  .lore-box {
+    background: #0e0e1e; border-left: 3px solid #7c6fff;
+    padding: 12px 16px; border-radius: 0 8px 8px 0;
+    font-size: 12px; color: #8080b0; line-height: 1.7;
+    margin-bottom: 16px; font-style: italic;
+  }
+
+  .question-box {
+    background: #12121e; border: 1px solid #2a2a4a;
+    border-radius: 8px; padding: 16px; margin-bottom: 14px;
+  }
+  .question-text { font-size: 13px; color: #e0e0f0; line-height: 1.6; margin-bottom: 14px; }
+
+  .options-grid { display: flex; flex-direction: column; gap: 8px; }
+  .option-btn {
+    background: #0e0e1e; border: 1px solid #2a2a4a;
+    color: #a0a0c0; padding: 10px 14px; border-radius: 6px;
+    cursor: pointer; font-family: 'Courier New', monospace;
+    font-size: 12px; text-align: left; transition: all 0.15s; line-height: 1.4;
+  }
+  .option-btn:hover:not(:disabled) { border-color: #7c6fff; color: #c0b8ff; background: #16163a; }
+  .option-btn.correct { border-color: #4aaa4a; background: #0d200d; color: #6ada6a; }
+  .option-btn.wrong { border-color: #aa4a4a; background: #200d0d; color: #da6a6a; }
+  .option-btn:disabled { cursor: default; }
+
+  .feedback-box {
+    padding: 12px 16px; border-radius: 8px; font-size: 12px;
+    line-height: 1.6; margin-top: 10px;
+  }
+  .feedback-box.correct { background: #0d200d; border: 1px solid #2a5a2a; color: #6ada6a; }
+  .feedback-box.wrong { background: #200d0d; border: 1px solid #5a2a2a; color: #da6a6a; }
+
+  .memory-unlock {
+    margin-top: 14px; background: #1a0e3a; border: 1px solid #7c6fff;
+    border-radius: 8px; padding: 14px 16px; text-align: center;
+  }
+  .memory-unlock-title { font-size: 11px; letter-spacing: 3px; color: #7c6fff; margin-bottom: 4px; }
+  .memory-unlock-name { font-size: 15px; color: #c0b8ff; font-weight: bold; margin-bottom: 6px; }
+  .memory-unlock-desc { font-size: 11px; color: #8080a0; line-height: 1.5; }
+
+  .continue-btn {
+    margin-top: 14px; background: #1a1a3a; border: 1px solid #7c6fff;
+    color: #c0b8ff; padding: 10px 24px; border-radius: 6px;
+    cursor: pointer; font-family: 'Courier New', monospace;
+    font-size: 12px; letter-spacing: 1px; width: 100%; transition: background 0.2s;
+  }
+  .continue-btn:hover { background: #2a2a5a; }
+
+  .q-counter { font-size: 11px; color: #5a5a8a; letter-spacing: 1px; margin-bottom: 10px; }
+
+  .intro-screen { text-align: center; padding: 30px 20px; max-width: 600px; margin: 0 auto; }
+  .intro-icon { font-size: 60px; margin-bottom: 16px; }
+  .intro-text { font-size: 12px; color: #8080a0; line-height: 1.8; margin-bottom: 20px; }
+  .start-btn {
+    background: #1a1a3a; border: 1px solid #7c6fff; color: #c0b8ff;
+    padding: 12px 30px; border-radius: 6px; cursor: pointer;
+    font-family: 'Courier New', monospace; font-size: 13px; letter-spacing: 2px;
+    transition: background 0.2s;
+  }
+  .start-btn:hover { background: #2a2a5a; }
+
+  .victory-screen { text-align: center; padding: 40px 20px; }
+  .trophy { font-size: 70px; margin-bottom: 16px; }
+
+  @media (max-width: 600px) {
+    .rooms-grid { grid-template-columns: 1fr; }
+    .game-heading { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const ROOMS = [
+  {
+    id: 'sys-arch', paper: 'PAPER 1', icon: '🖥️',
+    title: 'Systems Architecture',
+    desc: 'The CPU hums in darkness. Decode the fetch-execute cycle to restore power.',
+    puzzles: [
+      {
+        name: 'The CPU Vault',
+        topic: '1.1 Architecture of the CPU',
+        lore: 'The vault door is engraved with circuit diagrams. A voice whispers: "Name the components within the CPU to proceed..."',
+        question: 'Which component of the CPU temporarily stores data and instructions currently being used?',
+        options: ['Hard Drive', 'Cache Memory', 'Registers', 'ROM'],
+        answer: 2,
+        explanation: 'Registers are small, fast storage locations inside the CPU that hold data and instructions currently being processed. Cache is nearby but not inside the CPU itself.',
+        memory: { name: 'Fragment: The Clockwork Mind', desc: 'You understand how the CPU\'s registers and ALU work together — the heartbeat of computation.' }
+      },
+      {
+        name: 'The Fetch-Execute Chamber',
+        topic: '1.1 The Fetch-Execute Cycle',
+        lore: 'Three levers line the wall, each labelled with a stage of the cycle. Pull them in the correct order...',
+        question: 'What is the correct order of the Fetch-Execute cycle?',
+        options: ['Execute → Decode → Fetch', 'Fetch → Execute → Decode', 'Fetch → Decode → Execute', 'Decode → Fetch → Execute'],
+        answer: 2,
+        explanation: 'The CPU Fetch-Decode-Execute cycle: first it FETCHES the instruction from memory, then DECODES it to understand what to do, then EXECUTES (carries out) the instruction.',
+        memory: { name: 'Fragment: The Cycle of Time', desc: 'The rhythm of Fetch → Decode → Execute is now second nature to you.' }
+      },
+      {
+        name: 'Performance Puzzle',
+        topic: '1.1 CPU Performance Factors',
+        lore: 'Three dials control the machine\'s speed. Adjust the right one to unlock the next door...',
+        question: 'Which factor does NOT directly affect CPU performance?',
+        options: ['Clock speed', 'Number of cores', 'Screen resolution', 'Cache size'],
+        answer: 2,
+        explanation: 'Screen resolution affects the GPU/display, not CPU performance directly. Clock speed, number of cores, and cache size all directly impact how fast a CPU can process instructions.',
+        memory: { name: 'Fragment: Speed and Power', desc: 'You can now explain what makes a CPU fast — clock speed, cores, and cache.' }
+      }
+    ]
+  },
+  {
+    id: 'memory', paper: 'PAPER 1', icon: '💾',
+    title: 'Memory & Storage',
+    desc: 'A labyrinth of spinning disks and silicon chips. Find what persists and what vanishes.',
+    puzzles: [
+      {
+        name: 'The Volatile Maze',
+        topic: '1.2 RAM and ROM',
+        lore: 'Two doors face you. One door vanishes when the power dies. The other endures. Choose correctly to proceed...',
+        question: 'Which type of memory loses its contents when the computer is switched off?',
+        options: ['ROM', 'RAM', 'Flash Storage', 'Hard Drive'],
+        answer: 1,
+        explanation: 'RAM (Random Access Memory) is volatile — it loses all data when powered off. ROM is non-volatile and retains data without power, as does flash storage and hard drives.',
+        memory: { name: 'Fragment: Ephemeral Data', desc: 'You now understand the crucial difference between volatile RAM and non-volatile ROM.' }
+      },
+      {
+        name: 'The Storage Hierarchy',
+        topic: '1.2 Secondary Storage',
+        lore: 'A pyramid of storage devices towers before you, fastest at the top, largest at the base. Climb correctly...',
+        question: 'A student needs to back up 2TB of data. Which is the MOST appropriate storage medium?',
+        options: ['USB Stick (16GB)', 'Magnetic Hard Drive (4TB)', 'Optical Disc (4.7GB DVD)', 'RAM Module (8GB)'],
+        answer: 1,
+        explanation: 'A 4TB magnetic hard drive is appropriate for backing up 2TB of data — it has sufficient capacity, is cheap per gigabyte, and is designed for long-term storage.',
+        memory: { name: 'Fragment: The Archive', desc: 'You can select appropriate storage media based on capacity, speed, and cost.' }
+      },
+      {
+        name: 'Units of Measurement',
+        topic: '1.2 Data Units',
+        lore: 'The console displays a strange number. Convert it or the room stays sealed...',
+        question: 'How many bytes are in 1 Kilobyte (as used in computing)?',
+        options: ['100', '1000', '1024', '2048'],
+        answer: 2,
+        explanation: 'In computing, 1 Kilobyte = 1024 bytes (2¹⁰). This binary system means each unit is a power of 2. Note: in some contexts (hard drive manufacturers), 1000 bytes is used, but OCR exam standard is 1024.',
+        memory: { name: 'Fragment: The Binary Scale', desc: 'Powers of 2 are now your native tongue: 1024, 1048576, and beyond.' }
+      }
+    ]
+  },
+  {
+    id: 'networks', paper: 'PAPER 1', icon: '🌐',
+    title: 'Networks & Protocols',
+    desc: 'Packets travel lost in a storm. Restore the routing tables to find the path home.',
+    puzzles: [
+      {
+        name: 'The Protocol Chamber',
+        topic: '1.3 Network Protocols',
+        lore: 'Each cable in this room carries a different protocol. Pick the one that ensures reliable delivery...',
+        question: 'Which protocol is responsible for ensuring data packets are delivered reliably and in the correct order?',
+        options: ['HTTP', 'TCP', 'UDP', 'FTP'],
+        answer: 1,
+        explanation: 'TCP (Transmission Control Protocol) provides reliable, ordered delivery by acknowledging packets and resending lost ones. UDP is faster but unreliable. HTTP is for web pages; FTP is for file transfer.',
+        memory: { name: 'Fragment: Reliable Paths', desc: 'TCP\'s handshake and acknowledgment system is now clear to you.' }
+      },
+      {
+        name: 'The Network Topology Room',
+        topic: '1.3 Network Topologies',
+        lore: 'Cables hang from the ceiling in different patterns. One pattern means a single break stops everyone...',
+        question: 'In which network topology does a failure of the central device bring down the entire network?',
+        options: ['Bus', 'Star', 'Ring', 'Mesh'],
+        answer: 1,
+        explanation: 'In a Star topology, all devices connect to a central switch/hub. If this central device fails, all communication stops. Star is still popular because it\'s easy to manage and one cable failure only affects one device.',
+        memory: { name: 'Fragment: The Web of Connections', desc: 'You can compare bus, star, ring, and mesh topologies — strengths and weaknesses alike.' }
+      },
+      {
+        name: 'The IP Address Lock',
+        topic: '1.3 IP Addressing',
+        lore: 'Four number slots on a combination lock. Each must be between 0 and 255. What type of address is this?',
+        question: 'An IP address such as 192.168.1.1 is which version of IP?',
+        options: ['IPv2', 'IPv4', 'IPv6', 'MAC Address'],
+        answer: 1,
+        explanation: 'IPv4 uses 32-bit addresses written as four groups of up to 3 digits (0–255), like 192.168.1.1. IPv6 uses 128-bit addresses in hexadecimal. MAC addresses are hardware-level identifiers, not IP.',
+        memory: { name: 'Fragment: Digital Coordinates', desc: 'IPv4, IPv6, and MAC addresses each serve a unique role in locating devices.' }
+      }
+    ]
+  },
+  {
+    id: 'security', paper: 'PAPER 1', icon: '🔐',
+    title: 'Network Security',
+    desc: 'The firewall is down. Threats lurk in every packet. Identify and repel them.',
+    puzzles: [
+      {
+        name: 'The Threat Identification Console',
+        topic: '1.4 Cyber Threats',
+        lore: 'An alert flashes: "Unknown executable attached to email. User clicked." What is this attack?',
+        question: 'A user receives an email pretending to be from their bank, asking them to click a link and enter their password. What type of attack is this?',
+        options: ['Brute Force', 'Phishing', 'SQL Injection', 'DDoS'],
+        answer: 1,
+        explanation: 'Phishing uses deceptive emails/messages pretending to be from trusted sources to trick users into revealing credentials. Brute force tries all password combinations; SQL injection targets databases; DDoS floods servers with traffic.',
+        memory: { name: 'Fragment: The Deceptive Hook', desc: 'You can now identify phishing, malware, ransomware, and other social engineering attacks.' }
+      },
+      {
+        name: 'The Encryption Engine',
+        topic: '1.4 Encryption',
+        lore: 'A message sits scrambled on the terminal. To read it, you must choose the right encryption method...',
+        question: 'Which type of encryption uses two different keys — one public and one private?',
+        options: ['Symmetric encryption', 'Caesar cipher', 'Asymmetric encryption', 'Hashing'],
+        answer: 2,
+        explanation: 'Asymmetric encryption uses a public key (shared openly) to encrypt data, and a private key (kept secret) to decrypt it. Symmetric uses the same key for both. Hashing is one-way and not reversible.',
+        memory: { name: 'Fragment: The Two Keys', desc: 'Public and private keys, symmetric vs asymmetric — encryption is now your shield.' }
+      },
+      {
+        name: 'The Firewall Configuration',
+        topic: '1.4 Prevention Methods',
+        lore: 'You must configure three layers of defence. Each layer rejects a different category of threat...',
+        question: 'Which security measure examines incoming and outgoing network traffic and blocks it based on rules?',
+        options: ['Antivirus', 'Firewall', 'Two-factor authentication', 'Encryption'],
+        answer: 1,
+        explanation: 'A firewall monitors and controls network traffic based on predetermined security rules. Antivirus scans files for malware. Two-factor authentication secures logins. Encryption protects data confidentiality.',
+        memory: { name: 'Fragment: The Sentinel', desc: 'Firewalls, antivirus, and 2FA form your layered defence against cyber threats.' }
+      }
+    ]
+  },
+  {
+    id: 'algorithms', paper: 'PAPER 1', icon: '🔢',
+    title: 'Computational Thinking',
+    desc: 'The algorithmic mind is fragmented. Rebuild the logic to escape.',
+    puzzles: [
+      {
+        name: 'The Decomposition Door',
+        topic: '2.1 Computational Thinking',
+        lore: 'A massive padlock sits before you — far too complex to crack at once. Break it down...',
+        question: 'Which computational thinking concept involves breaking a complex problem down into smaller, more manageable sub-problems?',
+        options: ['Abstraction', 'Decomposition', 'Pattern Recognition', 'Algorithmic Thinking'],
+        answer: 1,
+        explanation: 'Decomposition breaks a large problem into smaller parts. Abstraction removes unnecessary detail. Pattern Recognition identifies similarities. Algorithmic thinking defines step-by-step solutions.',
+        memory: { name: 'Fragment: Divide and Conquer', desc: 'Decomposition, abstraction, pattern recognition, and algorithms — the four pillars of computational thinking.' }
+      },
+      {
+        name: 'The Search Algorithm Safe',
+        topic: '2.1 Searching Algorithms',
+        lore: 'A sorted list of numbers guards the safe combination. Which search is most efficient here?',
+        question: 'On a SORTED list, which search algorithm is more efficient than linear search?',
+        options: ['Bubble Search', 'Binary Search', 'Sequential Search', 'Random Search'],
+        answer: 1,
+        explanation: 'Binary search repeatedly halves the search space — O(log n) complexity. It only works on sorted data. Linear/sequential search checks each item — O(n). Binary search is far faster on large sorted datasets.',
+        memory: { name: 'Fragment: Halving the Unknown', desc: 'Binary search halves the problem each step — a powerful tool for sorted data.' }
+      },
+      {
+        name: 'The Sorting Sorceress',
+        topic: '2.1 Sorting Algorithms',
+        lore: 'Stones must be arranged in order. The sorceress demands the name of the algorithm that compares adjacent pairs...',
+        question: 'Which sorting algorithm works by repeatedly comparing adjacent elements and swapping them if they are in the wrong order?',
+        options: ['Merge Sort', 'Quick Sort', 'Bubble Sort', 'Insertion Sort'],
+        answer: 2,
+        explanation: 'Bubble Sort repeatedly steps through the list, compares adjacent elements, and swaps them if out of order. Larger elements "bubble" to the end. Simple but inefficient on large lists — O(n²).',
+        memory: { name: 'Fragment: The Bubble Rises', desc: 'Bubble sort, merge sort — you can now trace and compare sorting algorithms step by step.' }
+      }
+    ]
+  },
+  {
+    id: 'programming', paper: 'PAPER 1', icon: '💻',
+    title: 'Programming Fundamentals',
+    desc: 'The code is corrupted. Debug and restore the programs to earn the final memory.',
+    puzzles: [
+      {
+        name: 'The Variable Vault',
+        topic: '2.2 Programming Constructs',
+        lore: 'The terminal shows broken code. Identify the construct needed to store the user\'s score...',
+        question: 'What programming construct is used to store a value that can change during the program?',
+        options: ['Constant', 'Variable', 'Function', 'Operator'],
+        answer: 1,
+        explanation: 'A variable is a named memory location that stores a value which can change during execution. A constant stores a fixed value that cannot change. Functions are named blocks of code; operators perform operations.',
+        memory: { name: 'Fragment: Mutable State', desc: 'Variables, constants, and data types — the raw material of every program.' }
+      },
+      {
+        name: 'The Loop Laboratory',
+        topic: '2.2 Iteration',
+        lore: 'A machine must repeat an action exactly 10 times. Which loop construct should you use?',
+        question: 'Which type of loop is BEST when you know exactly how many times the loop should execute?',
+        options: ['While loop', 'Do-while loop', 'For loop', 'Repeat-until loop'],
+        answer: 2,
+        explanation: 'A FOR loop is used when the number of iterations is known in advance (e.g., for i = 1 to 10). WHILE loops are best when the number of iterations depends on a condition being met.',
+        memory: { name: 'Fragment: Controlled Repetition', desc: 'For loops, while loops, and do-while — you choose the right iteration for every problem.' }
+      },
+      {
+        name: 'The Function Factory',
+        topic: '2.2 Subprograms',
+        lore: 'Repeated code blocks clutter the machine. Consolidate them into a single reusable unit...',
+        question: 'What is the main advantage of using functions/procedures (subprograms) in a program?',
+        options: ['They make the program run faster', 'They allow code to be reused and make programs easier to maintain', 'They reduce the amount of RAM used', 'They prevent all bugs from occurring'],
+        answer: 1,
+        explanation: 'Functions allow code to be written once and reused multiple times (DRY principle — Don\'t Repeat Yourself). This makes programs shorter, easier to read, test, and maintain. They don\'t inherently make programs faster or prevent bugs.',
+        memory: { name: 'Fragment: The Modular Mind', desc: 'Functions, parameters, return values — reusable code is elegant code.' }
+      }
+    ]
+  },
+  {
+    id: 'data', paper: 'PAPER 2', icon: '📊',
+    title: 'Data Representation',
+    desc: 'Binary speaks in riddles. Translate the language of machines to unlock the vault.',
+    puzzles: [
+      {
+        name: 'The Binary Translator',
+        topic: '3.1 Binary Numbers',
+        lore: 'The combination lock displays: 01001010. Enter its decimal equivalent...',
+        question: 'What is the decimal (denary) value of the binary number 01001010?',
+        options: ['72', '74', '76', '78'],
+        answer: 1,
+        explanation: '01001010 = 0+64+0+0+8+0+2+0 = 74. Working right to left: bit values are 1,2,4,8,16,32,64,128. The 1s are in positions worth 64, 8, and 2: 64+8+2 = 74.',
+        memory: { name: 'Fragment: The Language of Machines', desc: 'Binary to decimal, decimal to binary — you speak the native tongue of computers.' }
+      },
+      {
+        name: 'The Hexadecimal Hall',
+        topic: '3.1 Hexadecimal',
+        lore: 'The wall is painted in hex colour codes. A door labelled #FF is locked. What decimal unlocks it?',
+        question: 'What is the decimal value of the hexadecimal number FF?',
+        options: ['155', '240', '255', '270'],
+        answer: 2,
+        explanation: 'FF in hex = (15 × 16) + (15 × 1) = 240 + 15 = 255. Hex F = decimal 15. Hexadecimal is base-16, using digits 0-9 and letters A-F (10-15).',
+        memory: { name: 'Fragment: Base Sixteen', desc: 'Hexadecimal is second nature now — a convenient shorthand for binary data.' }
+      },
+      {
+        name: 'The Colour Code Chamber',
+        topic: '3.1 Images & Colour Depth',
+        lore: 'A digital canvas awaits — but the image quality depends on your knowledge...',
+        question: 'An image has a colour depth of 8 bits. How many different colours can it display?',
+        options: ['8', '64', '128', '256'],
+        answer: 3,
+        explanation: 'Number of colours = 2^(colour depth). With 8-bit colour depth: 2^8 = 256 different colours. With 24-bit (True Colour): 2^24 = 16,777,216 colours.',
+        memory: { name: 'Fragment: The Pixel\'s Truth', desc: 'Colour depth, image resolution, and file size — you can calculate them all.' }
+      }
+    ]
+  },
+  {
+    id: 'hardware', paper: 'PAPER 2', icon: '⚙️',
+    title: 'Computer Hardware',
+    desc: 'Physical components lie disassembled. Identify each part to rebuild the machine.',
+    puzzles: [
+      {
+        name: 'The Input/Output Matrix',
+        topic: '3.2 Input & Output Devices',
+        lore: 'Two columns of devices line the wall. Some produce output; others receive input. Sort them correctly...',
+        question: 'Which of the following is an OUTPUT device?',
+        options: ['Keyboard', 'Microphone', 'Touchscreen', 'Speakers'],
+        answer: 3,
+        explanation: 'Speakers output sound from the computer. A keyboard and microphone are input devices (they send data TO the computer). A touchscreen is both input (touch) and output (display) — but here speakers are the clear output-only device.',
+        memory: { name: 'Fragment: Input and Output', desc: 'You can classify every peripheral as input, output, or both — and explain why.' }
+      },
+      {
+        name: 'The Embedded Systems Room',
+        topic: '3.2 Embedded Systems',
+        lore: 'A dishwasher, a traffic light, a pacemaker. What do they all conceal inside?',
+        question: 'What is an embedded system?',
+        options: ['A computer system built into a dedicated device to perform a specific function', 'A programming language for robots', 'A type of operating system', 'A computer that can be embedded in clothing'],
+        answer: 0,
+        explanation: 'An embedded system is a computer system designed into a device to perform a specific, dedicated function. Examples include washing machines, traffic lights, car engine management systems, and medical devices like pacemakers.',
+        memory: { name: 'Fragment: Hidden Computers', desc: 'Embedded systems are everywhere — dedicated, purpose-built, and mostly invisible.' }
+      },
+      {
+        name: 'The Logic Gate Grid',
+        topic: '3.2 Logic Gates',
+        lore: 'A circuit board with symbols you must decipher. This gate outputs 1 only when BOTH inputs are 1...',
+        question: 'Which logic gate outputs TRUE (1) only when BOTH inputs are TRUE (1)?',
+        options: ['OR gate', 'NOT gate', 'AND gate', 'XOR gate'],
+        answer: 2,
+        explanation: 'AND gate: output is 1 only if ALL inputs are 1 (A AND B). OR: output is 1 if ANY input is 1. NOT: inverts the single input. XOR (exclusive OR): output is 1 if inputs are DIFFERENT.',
+        memory: { name: 'Fragment: Boolean Logic', desc: 'AND, OR, NOT, XOR — you can trace any logic circuit and build truth tables.' }
+      }
+    ]
+  },
+  {
+    id: 'software', paper: 'PAPER 2', icon: '🧩',
+    title: 'Software & Languages',
+    desc: 'The OS has crashed. Restore system services by proving you understand software.',
+    puzzles: [
+      {
+        name: 'The Operating System Core',
+        topic: '3.3 Operating Systems',
+        lore: 'Every process waits. Every file is lost. Only by defining the OS can you restore order...',
+        question: 'Which of the following is NOT a function of an Operating System?',
+        options: ['Managing memory allocation', 'Providing a user interface', 'Compiling high-level code', 'Handling peripherals and drivers'],
+        answer: 2,
+        explanation: 'Compiling code is done by a compiler (a language translator), not the OS. The OS manages memory, provides interfaces (GUI/CLI), handles file systems, and manages I/O devices/drivers.',
+        memory: { name: 'Fragment: The Orchestrator', desc: 'Memory management, scheduling, file systems — you know what an OS really does.' }
+      },
+      {
+        name: 'The Language Translator Lab',
+        topic: '3.3 Language Translators',
+        lore: 'High-level code sits unreadable to the CPU. Choose the right translator to convert it...',
+        question: 'Which type of translator converts an entire high-level language program into machine code in one go, before execution?',
+        options: ['Interpreter', 'Assembler', 'Compiler', 'Linker'],
+        answer: 2,
+        explanation: 'A compiler translates the whole program at once, producing an executable file. An interpreter translates and runs the code line-by-line. An assembler converts assembly language to machine code.',
+        memory: { name: 'Fragment: Translation', desc: 'Compilers vs interpreters — you understand how source code becomes machine instructions.' }
+      },
+      {
+        name: 'The IDE Inspection Room',
+        topic: '3.3 IDEs',
+        lore: 'A developer\'s workstation is cluttered with tools. Which are truly part of the IDE?',
+        question: 'Which feature of an IDE helps a programmer find errors BEFORE running the code?',
+        options: ['Auto-complete', 'Syntax highlighting', 'Static error checking (linting)', 'Version control'],
+        answer: 2,
+        explanation: 'Static error checking (linting) analyses code without running it to detect errors like undefined variables, syntax errors, and type mismatches. Syntax highlighting helps readability. Auto-complete speeds typing. Version control is separate from the IDE.',
+        memory: { name: 'Fragment: The Developer\'s Workshop', desc: 'Editors, debuggers, linters — IDEs are your power tools for programming.' }
+      }
+    ]
+  },
+  {
+    id: 'ethics', paper: 'PAPER 2', icon: '⚖️',
+    title: 'Ethical, Legal & Cultural Issues',
+    desc: 'The final vault. Technology without wisdom is dangerous. Demonstrate yours.',
+    puzzles: [
+      {
+        name: 'The Legislation Library',
+        topic: '3.4 Legislation',
+        lore: 'Books of law line every wall. A terminal asks: which act protects personal data in the UK?',
+        question: 'Which UK law requires organisations to handle personal data responsibly and give individuals rights over their data?',
+        options: ['Computer Misuse Act 1990', 'Copyright Act 1988', 'Data Protection Act 2018', 'Freedom of Information Act 2000'],
+        answer: 2,
+        explanation: 'The Data Protection Act 2018 (incorporating GDPR) governs how personal data must be handled. The Computer Misuse Act covers hacking/unauthorised access. The Copyright Act protects intellectual property.',
+        memory: { name: 'Fragment: Rights and Responsibilities', desc: 'DPA 2018, Computer Misuse Act, Copyright Act — you know the laws governing technology.' }
+      },
+      {
+        name: 'The Environmental Impact Archive',
+        topic: '3.4 Environmental Issues',
+        lore: 'Data centres consume vast power. Mining for minerals scars the earth. Calculate the cost...',
+        question: 'Which of these is an environmental concern specifically related to the manufacture of computing devices?',
+        options: ['Increased network latency', 'Mining of rare earth minerals causing habitat destruction', 'Slower internet speeds in rural areas', 'Increased use of cloud storage'],
+        answer: 1,
+        explanation: 'Mining rare earth minerals (like lithium, cobalt, and neodymium used in batteries and electronics) causes significant environmental damage including habitat loss, pollution, and high carbon emissions.',
+        memory: { name: 'Fragment: The Hidden Cost', desc: 'E-waste, energy consumption, rare minerals — computing\'s environmental footprint is real.' }
+      },
+      {
+        name: 'The Ethics Chamber',
+        topic: '3.4 Ethical Issues',
+        lore: 'The final test. A question of right and wrong in the digital age awaits...',
+        question: 'A company uses AI to automatically reject job applications from certain postcodes. Which issue does this raise?',
+        options: ['A software licensing issue', 'An algorithmic bias and discrimination issue', 'A hardware compatibility issue', 'A network security issue'],
+        answer: 1,
+        explanation: 'Algorithmic bias occurs when AI/software systems produce unfair outcomes based on biased training data or flawed design — often reinforcing existing inequalities. This is a core ethical concern in computing.',
+        memory: { name: 'Fragment: Digital Ethics', desc: 'Algorithmic bias, privacy, digital divide — technology raises questions only humans can answer.' }
+      }
+    ]
+  }
+];
+
+let state = {
+  screen: 'intro',
+  collected: {},
+  currentRoom: null,
+  currentPuzzle: 0,
+  answered: null
+};
+
+function totalMemories() { return ROOMS.reduce((a,r) => a + r.puzzles.length, 0); }
+function collectedCount() { return Object.values(state.collected).flat().length; }
+
+function render() {
+  const app = document.getElementById('app');
+  if (state.screen === 'intro') app.innerHTML = renderIntro();
+  else if (state.screen === 'hub') app.innerHTML = renderHub();
+  else if (state.screen === 'room') app.innerHTML = renderRoom();
+  else if (state.screen === 'puzzle') app.innerHTML = renderPuzzle();
+  else if (state.screen === 'victory') app.innerHTML = renderVictory();
+  attachEvents();
+}
+
+function renderIntro() {
+  return `
+  <div class="intro-screen">
+    <div class="intro-icon">🧠</div>
+    <div class="game-title">OCR GCSE COMPUTER SCIENCE · J277</div>
+    <div class="game-heading">MEMORY VAULT</div>
+    <div class="game-sub">A REVISION ESCAPE ROOM</div>
+    <div class="intro-text">
+      The Memory Vault has been breached.<br>
+      All knowledge of computer science has been fragmented and scattered<br>
+      across 10 sealed rooms — one for each topic area of the J277 specification.<br><br>
+      To graduate, you must enter each room, solve the puzzles within,<br>
+      and recover every <strong style="color:#c0b8ff">Memory Fragment</strong>.<br><br>
+      Paper 1 covers systems, networks, and programming.<br>
+      Paper 2 covers data, hardware, software, and ethics.<br><br>
+      Your revision begins now.
+    </div>
+    <button class="start-btn" id="btn-start">ENTER THE VAULT →</button>
+  </div>`;
+}
+
+function renderHub() {
+  const total = totalMemories();
+  const got = collectedCount();
+  const pct = Math.round((got/total)*100);
+  let html = `
+  <div style="padding-top:10px">
+    <div class="game-title">MEMORY VAULT · OCR J277</div>
+    <div class="game-heading">SELECT A ROOM</div>
+    <div class="game-sub">COLLECT ALL MEMORIES TO COMPLETE YOUR REVISION</div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    <div class="progress-label">${got} / ${total} memories recovered · ${pct}% complete</div>
+    <div class="rooms-grid">`;
+  ROOMS.forEach(room => {
+    const collected = (state.collected[room.id] || []);
+    const done = collected.length === room.puzzles.length;
+    const inProg = collected.length > 0 && !done;
+    html += `
+    <div class="room-card ${done?'complete':''}" data-room="${room.id}">
+      ${done ? '<span class="room-badge badge-complete">✓ COMPLETE</span>' :
+        inProg ? `<span class="room-badge badge-progress">${collected.length}/${room.puzzles.length}</span>` : ''}
+      <div class="room-icon">${room.icon}</div>
+      <div class="room-title">${room.title}</div>
+      <div class="room-paper">${room.paper}</div>
+      <div class="room-desc">${room.desc}</div>
+      <div class="memory-pips">
+        ${room.puzzles.map((_,i) => `<div class="pip ${collected.includes(i) ? (room.paper==='PAPER 2'?'collected p2':'collected') : ''}"></div>`).join('')}
+      </div>
+    </div>`;
+  });
+  html += `</div></div>`;
+  return html;
+}
+
+function renderRoom() {
+  const room = ROOMS.find(r => r.id === state.currentRoom);
+  const collected = state.collected[room.id] || [];
+  let html = `
+  <div>
+    <button class="back-btn" id="btn-hub">← VAULT HUB</button>
+    <div class="room-header">
+      <div style="font-size:36px;margin-bottom:8px">${room.icon}</div>
+      <div class="room-header-title">${room.title}</div>
+      <div class="room-header-sub">${room.paper} · ${room.puzzles.length} PUZZLES · ${collected.length}/${room.puzzles.length} MEMORIES</div>
+    </div>
+    <div class="puzzles-list">`;
+  room.puzzles.forEach((puzzle, i) => {
+    const done = collected.includes(i);
+    html += `
+    <div class="puzzle-item ${done?'done':''}" data-puzzle="${i}">
+      <div class="puzzle-num">${String(i+1).padStart(2,'0')}</div>
+      <div class="puzzle-info">
+        <div class="puzzle-name">${puzzle.name}</div>
+        <div class="puzzle-topic">${puzzle.topic}</div>
+        ${done ? `<div class="memory-badge earned">🔮 ${puzzle.memory.name}</div>` : ''}
+      </div>
+      <div class="puzzle-status">${done ? '✅' : '🔒'}</div>
+    </div>`;
+  });
+  html += `</div></div>`;
+  return html;
+}
+
+function renderPuzzle() {
+  const room = ROOMS.find(r => r.id === state.currentRoom);
+  const puzzle = room.puzzles[state.currentPuzzle];
+  const collected = state.collected[room.id] || [];
+  const done = collected.includes(state.currentPuzzle);
+
+  let html = `
+  <div class="puzzle-screen">
+    <button class="back-btn" id="btn-room">← ${room.title}</button>
+    <div class="puzzle-title">${puzzle.name}</div>
+    <div class="puzzle-subtitle">${room.paper} · ${puzzle.topic}</div>
+    <div class="lore-box">${puzzle.lore}</div>
+    <div class="q-counter">PUZZLE ${state.currentPuzzle+1} OF ${room.puzzles.length}</div>
+    <div class="question-box">
+      <div class="question-text">${puzzle.question}</div>
+      <div class="options-grid">`;
+
+  puzzle.options.forEach((opt, i) => {
+    let cls = '';
+    if (state.answered !== null) {
+      if (i === puzzle.answer) cls = 'correct';
+      else if (i === state.answered && i !== puzzle.answer) cls = 'wrong';
+    }
+    html += `<button class="option-btn ${cls}" data-opt="${i}" ${state.answered!==null?'disabled':''}>${String.fromCharCode(65+i)}. ${opt}</button>`;
+  });
+
+  html += `</div>`;
+
+  if (state.answered !== null) {
+    const correct = state.answered === puzzle.answer;
+    html += `<div class="feedback-box ${correct?'correct':'wrong'}">
+      ${correct ? '✓ Correct! ' : '✗ Not quite. '}${puzzle.explanation}
+    </div>`;
+    if (correct || done) {
+      html += `
+      <div class="memory-unlock">
+        <div class="memory-unlock-title">🔮 MEMORY RECOVERED</div>
+        <div class="memory-unlock-name">${puzzle.memory.name}</div>
+        <div class="memory-unlock-desc">${puzzle.memory.desc}</div>
+      </div>`;
+    }
+    const nextPuzzle = state.currentPuzzle + 1;
+    if (nextPuzzle < room.puzzles.length) {
+      html += `<button class="continue-btn" id="btn-next">NEXT PUZZLE →</button>`;
+    } else {
+      html += `<button class="continue-btn" id="btn-room-done">RETURN TO ROOM →</button>`;
+    }
+  }
+
+  html += `</div></div>`;
+  return html;
+}
+
+function renderVictory() {
+  return `
+  <div class="victory-screen">
+    <div class="trophy">🏆</div>
+    <div class="game-title">CONGRATULATIONS</div>
+    <div class="game-heading">VAULT RESTORED</div>
+    <div class="game-sub">ALL MEMORIES RECOVERED · J277 COMPLETE</div>
+    <div class="intro-text" style="margin-top:20px">
+      You have collected every memory fragment across both papers.<br>
+      The vault is whole again.<br><br>
+      <strong style="color:#c0b8ff">You are ready for your GCSE Computer Science exam.</strong><br><br>
+      Good luck — you've earned it. 🎓
+    </div>
+    <button class="start-btn" id="btn-restart">RESTART VAULT</button>
+  </div>`;
+}
+
+function attachEvents() {
+  document.getElementById('btn-start') && document.getElementById('btn-start').addEventListener('click', () => { state.screen = 'hub'; render(); });
+  document.getElementById('btn-hub') && document.getElementById('btn-hub').addEventListener('click', () => { state.screen = 'hub'; state.answered = null; render(); });
+  document.getElementById('btn-room') && document.getElementById('btn-room').addEventListener('click', () => { state.screen = 'room'; state.answered = null; render(); });
+  document.getElementById('btn-next') && document.getElementById('btn-next').addEventListener('click', () => { state.currentPuzzle++; state.answered = null; render(); });
+  document.getElementById('btn-room-done') && document.getElementById('btn-room-done').addEventListener('click', () => {
+    if (collectedCount() === totalMemories()) { state.screen = 'victory'; }
+    else { state.screen = 'room'; }
+    state.answered = null; render();
+  });
+  document.getElementById('btn-restart') && document.getElementById('btn-restart').addEventListener('click', () => {
+    state = { screen: 'hub', collected: {}, currentRoom: null, currentPuzzle: 0, answered: null };
+    render();
+  });
+  document.querySelectorAll('[data-room]').forEach(el => {
+    el.addEventListener('click', () => {
+      state.currentRoom = el.dataset.room;
+      state.currentPuzzle = 0;
+      state.answered = null;
+      state.screen = 'room';
+      render();
+    });
+  });
+  document.querySelectorAll('[data-puzzle]').forEach(el => {
+    el.addEventListener('click', () => {
+      const room = ROOMS.find(r => r.id === state.currentRoom);
+      const i = parseInt(el.dataset.puzzle);
+      const collected = state.collected[state.currentRoom] || [];
+      if (collected.includes(i)) return;
+      state.currentPuzzle = i;
+      state.answered = null;
+      state.screen = 'puzzle';
+      render();
+    });
+  });
+  document.querySelectorAll('[data-opt]').forEach(el => {
+    el.addEventListener('click', () => {
+      if (state.answered !== null) return;
+      const room = ROOMS.find(r => r.id === state.currentRoom);
+      const puzzle = room.puzzles[state.currentPuzzle];
+      const chosen = parseInt(el.dataset.opt);
+      state.answered = chosen;
+      if (chosen === puzzle.answer) {
+        if (!state.collected[state.currentRoom]) state.collected[state.currentRoom] = [];
+        if (!state.collected[state.currentRoom].includes(state.currentPuzzle)) {
+          state.collected[state.currentRoom].push(state.currentPuzzle);
+        }
+      }
+      render();
+    });
+  });
+}
+
+render();
+</script>
+</body>
+</html>
